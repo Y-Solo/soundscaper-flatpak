@@ -9,7 +9,8 @@
     <p>Soundscaper is a local-first multitrack audio editor, re-implementation of the Audacity 4 design on the web (WebAssembly) with desktop builds. It opens Audacity AUP, AUP3 and AUP4 projects, keeps the layout, design and features of Audacity 4, and adds a project bin, basic video tracks, mixing buses, automation, real-time effects, an EBU R128 meter and local AI plug-ins.</p>
     <p>Projects, recordings and media processing stay on your device; there is no account and no sync.</p>
   </description>
-  <launchable type="desktop-id">org.soundscaper.desktop</launchable>
+  <launchable type="desktop-id">org.soundscaper.desktop.desktop</launchable>
+  <icon type="stock">org.soundscaper.desktop</icon>
   <url type="homepage">https://soundscaper.org/</url>
   <url type="bugtracker">https://github.com/LeoWattenberg/Soundscaper/issues</url>
   <developer id="org.mindscaper">

@@ -31,7 +31,7 @@ modules:
     build-commands:
       - install -Dm755 apply_extra.sh /app/bin/apply_extra
       - install -Dm755 soundscaper /app/bin/soundscaper
-      - install -Dm644 org.soundscaper.desktop /app/share/applications/org.soundscaper.desktop
+      - install -Dm644 org.soundscaper.desktop.desktop /app/share/applications/org.soundscaper.desktop.desktop
       - install -Dm644 org.soundscaper.desktop.metainfo.xml /app/share/metainfo/org.soundscaper.desktop.metainfo.xml
       - install -Dm644 org.soundscaper.desktop.mime.xml /app/share/mime/packages/org.soundscaper.desktop.xml
       - mkdir -p /app/share/icons && cp -R hicolor /app/share/icons/
@@ -52,7 +52,7 @@ modules:
       - type: file
         path: soundscaper
       - type: file
-        path: org.soundscaper.desktop
+        path: org.soundscaper.desktop.desktop
       - type: file
         path: org.soundscaper.desktop.metainfo.xml
       - type: file
