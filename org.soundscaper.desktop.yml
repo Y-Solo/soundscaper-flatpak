@@ -23,12 +23,12 @@ finish-args:
   # Deliberately not granted: host filesystem access (upstream's bundle uses
   # --filesystem=host; this personal build keeps targeted folders only).
   # No flatpak-spawn.
+# Upstream's AppStream/icon metadata triggers appstreamcli compose errors on
+# the Ubuntu runner (icon-not-found); skip AppStream compose. The Flatpak
+# repository, install, permissions and updates are unaffected.
+appstream-compose: false
 build-options:
   no-debuginfo: true
-  # Upstream's AppStream/icon metadata triggers appstreamcli compose errors on
-  # the Ubuntu runner (icon-not-found); skip AppStream compose. The Flatpak
-  # repository, install, permissions and updates are unaffected.
-  appstream-compose: false
 modules:
   - name: soundscaper
     buildsystem: simple
