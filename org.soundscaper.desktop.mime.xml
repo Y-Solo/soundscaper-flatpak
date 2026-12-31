@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+<mime-type type="application/vnd.soundscaper.scape+zip">
+  <glob pattern="*.sscape"/>
+    <comment>Soundscaper project</comment>
+  <icon name="x-office-document" />
+</mime-type>
+<mime-type type="application/vnd.soundscaper.scape+zip">
+  <glob pattern="*.scape"/>
+    <comment>Scape project</comment>
+  <icon name="x-office-document" />
+</mime-type>
+<mime-type type="application/x-audacity-project">
+  <glob pattern="*.aup3,aup4"/>
+    <comment>Audacity project</comment>
+  <icon name="x-office-document" />
+</mime-type>
+</mime-info>

@@ -1,0 +1,150 @@
+name: Build and publish Soundscaper Flatpak
+
+on:
+  schedule:
+    # Soundscaper publishes release candidates every couple of weeks.
+    - cron: "53 5 * * *"
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Rebuild even if the pinned version is already up to date"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: soundscaper-flatpak-publish
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Resolve latest Soundscaper release
+        id: release
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          FORCE: ${{ inputs.force && '1' || '' }}
+        run: |
+          set -euo pipefail
+          if [ -n "$FORCE" ]; then
+            python3 scripts/resolve-release.py --force
+          else
+            python3 scripts/resolve-release.py
+          fi
+          cat VERSION
+
+      - name: Install Flatpak and Freedesktop 26.08 SDK
+        if: steps.release.outputs.changed == 'true'
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            flatpak flatpak-builder ostree gnupg ca-certificates curl \
+            appstream librsvg2-common python3
+          flatpak --user remote-add --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
+          flatpak install --user --noninteractive -y flathub \
+            org.freedesktop.Platform/x86_64/26.08 org.freedesktop.Sdk/x86_64/26.08
+
+      - name: Import repository signing key
+        if: steps.release.outputs.changed == 'true'
+        env:
+          GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "$GPG_PRIVATE_KEY" ]; then echo "GPG_PRIVATE_KEY secret is missing" >&2; exit 1; fi
+          echo "$GPG_PRIVATE_KEY" | gpg --batch --import
+          gpg --list-secret-keys --keyid-format LONG
+
+      - name: Build signed Flatpak repository
+        if: steps.release.outputs.changed == 'true'
+        env:
+          GPG_KEY_ID: ${{ secrets.GPG_KEY_ID }}
+        run: |
+          set -euo pipefail
+          if [ -z "$GPG_KEY_ID" ]; then echo "GPG_KEY_ID secret is missing" >&2; exit 1; fi
+          rm -rf repo build-dir
+          flatpak-builder --user --force-clean --disable-rofiles-fuse \
+            --install-deps-from=flathub --repo=repo --gpg-sign="$GPG_KEY_ID" \
+            build-dir org.soundscaper.desktop.yml
+          flatpak build-update-repo --gpg-sign="$GPG_KEY_ID" \
+            --title="Soundscaper (personal)" \
+            --comment="Personal Soundscaper Flatpak built from the official release .deb" \
+            --description="Automatically built from the official LeoWattenberg/Soundscaper releases." \
+            --homepage="https://github.com/${GITHUB_REPOSITORY}" \
+            --icon="https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/main/icons/hicolor/512x512/org.soundscaper.desktop.png" \
+            repo
+
+      - name: Smoke-test the Flatpak payload
+        if: steps.release.outputs.changed == 'true'
+        env:
+          GPG_KEY_ID: ${{ secrets.GPG_KEY_ID }}
+        run: |
+          set -euo pipefail
+          gpg --export "$GPG_KEY_ID" > /tmp/soundscaper-publish.gpg
+          flatpak --user remote-add --if-not-exists --gpg-import=/tmp/soundscaper-publish.gpg \
+            soundscaper-smoke "file://$PWD/repo"
+          flatpak --user install --noninteractive -y soundscaper-smoke org.soundscaper.desktop
+          flatpak run --user --command=sh org.soundscaper.desktop -c \
+            'test -x /app/extra/Soundscaper/soundscaper && test -s /app/extra/Soundscaper/resources/app.asar && test -x /app/bin/soundscaper && echo "payload ok"'
+          flatpak info --user --show-permissions org.soundscaper.desktop | head -12
+
+      - name: Prepare GitHub Pages content
+        if: steps.release.outputs.changed == 'true'
+        env:
+          GPG_KEY_ID: ${{ secrets.GPG_KEY_ID }}
+        run: |
+          set -euo pipefail
+          gpg --export "$GPG_KEY_ID" > repo/soundscaper.gpg
+          GPG_B64="$(base64 -w0 repo/soundscaper.gpg)"
+          PAGES_URL="https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}/"
+          cat > repo/soundscaper.flatpakrepo <<EOF2
+          [Flatpak Repo]
+          Title=Soundscaper (personal)
+          Url=${PAGES_URL}
+          Homepage=https://github.com/${GITHUB_REPOSITORY}
+          Comment=Personal Soundscaper Flatpak build
+          Description=Automatically built from the official LeoWattenberg/Soundscaper releases.
+          Icon=https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/main/icons/hicolor/512x512/org.soundscaper.desktop.png
+          GPGKey=${GPG_B64}
+          EOF2
+          ls -la repo
+
+      - name: Upload Pages artifact
+        if: steps.release.outputs.changed == 'true'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: repo
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        if: steps.release.outputs.changed == 'true'
+        uses: actions/deploy-pages@v4
+
+      - name: Commit pinned manifest and version
+        if: steps.release.outputs.changed == 'true'
+        env:
+          VERSION: ${{ steps.release.outputs.version }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add org.soundscaper.desktop.yml org.soundscaper.desktop.metainfo.xml VERSION
+          if git diff --cached --quiet; then
+            echo "Nothing to commit"
+          else
+            git commit -m "Update Soundscaper to ${VERSION}"
+            git fetch origin main
+            git rebase origin/main
+            git push origin HEAD:main
+          fi

@@ -1,0 +1,12 @@
+[Desktop Entry]
+Name=Soundscaper
+Exec=soundscaper %U
+TryExec=soundscaper
+Terminal=false
+Type=Application
+Icon=org.soundscaper.desktop
+StartupWMClass=org.soundscaper
+Comment=Local-first multitrack audio editor
+MimeType=application/vnd.soundscaper.scape+zip;application/x-audacity-project;
+Categories=AudioVideo;Audio;
+Keywords=audio;editor;multitrack;podcast;waveform;audacity;

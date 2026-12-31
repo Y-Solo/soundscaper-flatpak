@@ -1,0 +1,61 @@
+id: org.soundscaper.desktop
+runtime: org.freedesktop.Platform
+runtime-version: "26.08"
+sdk: org.freedesktop.Sdk
+command: soundscaper
+separate-locales: false
+finish-args:
+  # Electron desktop UI (X11/XWayland like upstream's own Flatpak bundle).
+  - --share=ipc
+  - --socket=x11
+  - --socket=pulseaudio
+  - --device=dri
+  # Optional online features (AI model downloads, Freesound) and update check.
+  - --share=network
+  # Audio projects and media live in the usual user folders; other locations go
+  # through the file chooser portal.
+  - --filesystem=xdg-music
+  - --filesystem=xdg-documents
+  - --filesystem=xdg-download
+  - --filesystem=xdg-videos
+  - --talk-name=org.freedesktop.Notifications
+  - --talk-name=org.freedesktop.secrets
+  # Deliberately not granted: host filesystem access (upstream's bundle uses
+  # --filesystem=host; this personal build keeps targeted folders only).
+  # No flatpak-spawn.
+build-options:
+  no-debuginfo: true
+modules:
+  - name: soundscaper
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 apply_extra.sh /app/bin/apply_extra
+      - install -Dm755 soundscaper /app/bin/soundscaper
+      - install -Dm644 org.soundscaper.desktop /app/share/applications/org.soundscaper.desktop
+      - install -Dm644 org.soundscaper.desktop.metainfo.xml /app/share/metainfo/org.soundscaper.desktop.metainfo.xml
+      - install -Dm644 org.soundscaper.desktop.mime.xml /app/share/mime/packages/org.soundscaper.desktop.xml
+      - mkdir -p /app/share/icons && cp -R hicolor /app/share/icons/
+    sources:
+      # BEGIN MANAGED EXTRA-DATA
+      # Managed by scripts/resolve-release.py from the publish workflow: official
+      # Soundscaper Linux x64 .deb (Electron app + codecs + native hosts), URL + SHA-256 + size pinned.
+      - type: extra-data
+        filename: soundscaper.deb
+        only-arches:
+          - x86_64
+        url: https://github.com/mindscaper-org/Soundscaper/releases/download/Soundscaper-rc.2026.Dec.13.e/Soundscaper-rc.2026.Dec.13.e-linux-x64.deb
+        sha256: 636c488838d5e58d28c18bde9a1375d0a6063252197ffc34c0efc69e45efd7c0
+        size: 371160664
+      # END MANAGED EXTRA-DATA
+      - type: file
+        path: apply_extra.sh
+      - type: file
+        path: soundscaper
+      - type: file
+        path: org.soundscaper.desktop
+      - type: file
+        path: org.soundscaper.desktop.metainfo.xml
+      - type: file
+        path: org.soundscaper.desktop.mime.xml
+      - type: dir
+        path: icons

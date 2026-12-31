@@ -1,0 +1,21 @@
+#!/bin/sh
+# Soundscaper (Electron / WebAssembly audio editor) inside the Flatpak.
+# X11/XWayland is used like upstream's own bundle (Electron's Wayland path
+# conflicts with Vulkan on some GPUs); --no-sandbox replaces zypak.
+set -eu
+
+# First run: disable the native plug-in scan (and the in-app updater: updates
+# come from this Flatpak remote via uupd). Soundscaper's native host refuses
+# to start inside Flatpak ("The ELF interpreter has a writable or non-root-owned
+# parent directory"), which otherwise raises a plug-in scan error dialog at
+# every launch. Core editing/export uses the built-in engine and is unaffected.
+CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/Soundscaper"
+SETTINGS="$CONFIG_DIR/desktop-settings.json"
+if [ ! -f "$SETTINGS" ]; then
+  mkdir -p "$CONFIG_DIR"
+  cat > "$SETTINGS" <<'EOF'
+{"schemaVersion":1,"updatesEnabled":false,"nativeProbeHelperEnabled":false,"nativeAudioHelperEnabled":false,"nativePluginDiscoveryEnabled":false,"nativeMediaEnabled":false,"nativeHardwareDecodeEnabled":false,"nativeHardwareEncodeEnabled":false,"ofxConsentEnabled":false}
+EOF
+fi
+
+exec /app/extra/Soundscaper/soundscaper --no-sandbox --ozone-platform=x11 "$@"
